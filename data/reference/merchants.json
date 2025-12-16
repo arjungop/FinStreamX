@@ -1,0 +1,218 @@
+[
+    {
+        "merchant_id": "MER001",
+        "name": "TechMart Electronics",
+        "category": "retail",
+        "business_type": "hybrid",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER002",
+        "name": "Fashion Forward",
+        "category": "retail",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER003",
+        "name": "Home Essentials",
+        "category": "retail",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER004",
+        "name": "Fresh Foods Market",
+        "category": "grocery",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER005",
+        "name": "Organic Valley",
+        "category": "grocery",
+        "business_type": "hybrid",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER006",
+        "name": "QuickMart",
+        "category": "grocery",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER007",
+        "name": "Gourmet Kitchen",
+        "category": "restaurant",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER008",
+        "name": "Fast Bites",
+        "category": "restaurant",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER009",
+        "name": "Coffee Corner",
+        "category": "restaurant",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER010",
+        "name": "SkyHigh Airlines",
+        "category": "travel",
+        "business_type": "online",
+        "risk_tier": "medium",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER011",
+        "name": "Global Hotels",
+        "category": "travel",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER012",
+        "name": "RideShare Pro",
+        "category": "travel",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER013",
+        "name": "StreamFlix",
+        "category": "entertainment",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER014",
+        "name": "GameZone",
+        "category": "entertainment",
+        "business_type": "online",
+        "risk_tier": "medium",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER015",
+        "name": "Concert Hall",
+        "category": "entertainment",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER016",
+        "name": "PowerGrid Energy",
+        "category": "utilities",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER017",
+        "name": "AquaServices",
+        "category": "utilities",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER018",
+        "name": "TeleCom Plus",
+        "category": "utilities",
+        "business_type": "hybrid",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER019",
+        "name": "PharmaCare",
+        "category": "healthcare",
+        "business_type": "hybrid",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER020",
+        "name": "MedClinic",
+        "category": "healthcare",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER021",
+        "name": "Wellness Center",
+        "category": "healthcare",
+        "business_type": "physical",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER022",
+        "name": "InsureCo",
+        "category": "financial_services",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER023",
+        "name": "InvestFund",
+        "category": "financial_services",
+        "business_type": "online",
+        "risk_tier": "medium",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER024",
+        "name": "LoanDirect",
+        "category": "financial_services",
+        "business_type": "online",
+        "risk_tier": "high",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER025",
+        "name": "CloudServe",
+        "category": "technology",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER026",
+        "name": "SoftwareSub",
+        "category": "technology",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    },
+    {
+        "merchant_id": "MER027",
+        "name": "DevTools Inc",
+        "category": "technology",
+        "business_type": "online",
+        "risk_tier": "low",
+        "is_verified": true
+    }
+]

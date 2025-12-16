@@ -1,0 +1,72 @@
+[
+    {
+        "user_id": "USR000001",
+        "segment": "premium",
+        "risk_tier": "low",
+        "kyc_verified": true,
+        "registration_date": "2022-01-15"
+    },
+    {
+        "user_id": "USR000002",
+        "segment": "standard",
+        "risk_tier": "low",
+        "kyc_verified": true,
+        "registration_date": "2022-03-22"
+    },
+    {
+        "user_id": "USR000003",
+        "segment": "premium",
+        "risk_tier": "medium",
+        "kyc_verified": true,
+        "registration_date": "2021-11-08"
+    },
+    {
+        "user_id": "USR000004",
+        "segment": "basic",
+        "risk_tier": "low",
+        "kyc_verified": false,
+        "registration_date": "2023-06-01"
+    },
+    {
+        "user_id": "USR000005",
+        "segment": "standard",
+        "risk_tier": "high",
+        "kyc_verified": true,
+        "registration_date": "2023-02-14"
+    },
+    {
+        "user_id": "USR000006",
+        "segment": "premium",
+        "risk_tier": "low",
+        "kyc_verified": true,
+        "registration_date": "2020-07-30"
+    },
+    {
+        "user_id": "USR000007",
+        "segment": "standard",
+        "risk_tier": "low",
+        "kyc_verified": true,
+        "registration_date": "2022-09-12"
+    },
+    {
+        "user_id": "USR000008",
+        "segment": "basic",
+        "risk_tier": "medium",
+        "kyc_verified": false,
+        "registration_date": "2023-08-20"
+    },
+    {
+        "user_id": "USR000009",
+        "segment": "premium",
+        "risk_tier": "low",
+        "kyc_verified": true,
+        "registration_date": "2021-04-05"
+    },
+    {
+        "user_id": "USR000010",
+        "segment": "standard",
+        "risk_tier": "low",
+        "kyc_verified": true,
+        "registration_date": "2022-12-01"
+    }
+]

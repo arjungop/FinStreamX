@@ -1,0 +1,287 @@
+# ============================================================================
+# FinStreamX Docker Compose
+# Complete local development environment
+# ============================================================================
+# 
+# Services:
+# - redpanda: Kafka-compatible streaming platform
+# - redpanda-console: Web UI for Redpanda
+# - producer: Transaction event generator
+# - consumer: Transaction processor
+# - airflow-webserver: Orchestration UI
+# - airflow-scheduler: DAG scheduler
+# - postgres: Airflow metadata database
+#
+# Usage:
+#   docker-compose up -d              # Start all services
+#   docker-compose up -d redpanda     # Start only Redpanda
+#   docker-compose logs -f producer   # Follow producer logs
+#   docker-compose down               # Stop all services
+# ============================================================================
+
+# =============================================================================
+# Common configuration
+# =============================================================================
+
+x-common-env: &common-env
+  KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+  KAFKA_TOPIC_TRANSACTIONS: transactions
+  DATA_RAW_PATH: /app/data/raw
+  DATA_CLEAN_PATH: /app/data/clean
+  DATA_ANALYTICS_PATH: /app/data/analytics
+  DATA_REFERENCE_PATH: /app/data/reference
+  DUCKDB_PATH: /app/data/finstreamx.duckdb
+  LOG_LEVEL: INFO
+
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.8.0
+  environment:
+    &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: ''
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session'
+    PYTHONPATH: /opt/airflow
+    <<: *common-env
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./src:/opt/airflow/src
+    - ./data:/opt/airflow/data
+    - airflow-logs:/opt/airflow/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on:
+    &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+
+# =============================================================================
+# Services
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Redpanda (Kafka-compatible)
+  # ---------------------------------------------------------------------------
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v23.3.5
+    container_name: finstreamx-redpanda
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --memory 1G
+      - --reserve-memory 0M
+      - --overprovisioned
+      - --node-id 0
+      - --kafka-addr internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr internal://redpanda:9092,external://localhost:19092
+      - --pandaproxy-addr internal://0.0.0.0:8082,external://0.0.0.0:18082
+      - --advertise-pandaproxy-addr internal://redpanda:8082,external://localhost:18082
+      - --schema-registry-addr internal://0.0.0.0:8081,external://0.0.0.0:18081
+      - --rpc-addr redpanda:33145
+      - --advertise-rpc-addr redpanda:33145
+    ports:
+      - "18081:18081"  # Schema Registry
+      - "18082:18082"  # Pandaproxy
+      - "19092:19092"  # Kafka
+      - "19644:9644"   # Admin API
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # ---------------------------------------------------------------------------
+  # Redpanda Console (Web UI)
+  # ---------------------------------------------------------------------------
+  redpanda-console:
+    image: docker.redpanda.com/redpandadata/console:v2.4.0
+    container_name: finstreamx-redpanda-console
+    entrypoint: /bin/sh
+    command: -c 'echo "$$CONSOLE_CONFIG_FILE" > /tmp/config.yml; /app/console'
+    environment:
+      CONFIG_FILEPATH: /tmp/config.yml
+      CONSOLE_CONFIG_FILE: |
+        kafka:
+          brokers: ["redpanda:9092"]
+        redpanda:
+          adminApi:
+            enabled: true
+            urls: ["http://redpanda:9644"]
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redpanda
+
+  # ---------------------------------------------------------------------------
+  # FinStreamX Producer
+  # ---------------------------------------------------------------------------
+  producer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: finstreamx-producer
+    command: python -m src.producers.transaction_producer --rate 5 --duration 3600
+    environment:
+      <<: *common-env
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    restart: on-failure
+
+  # ---------------------------------------------------------------------------
+  # FinStreamX Consumer
+  # ---------------------------------------------------------------------------
+  consumer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: finstreamx-consumer
+    command: python -m src.consumers.transaction_consumer --batch-size 100
+    environment:
+      <<: *common-env
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      producer:
+        condition: service_started
+    restart: on-failure
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL (Airflow metadata)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15
+    container_name: finstreamx-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Airflow Init (one-time setup)
+  # ---------------------------------------------------------------------------
+  airflow-init:
+    <<: *airflow-common
+    container_name: finstreamx-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /sources/logs /sources/dags /sources/plugins
+        chown -R "${AIRFLOW_UID:-50000}:0" /sources/{logs,dags,plugins}
+        exec /entrypoint airflow db init
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@example.com \
+          --password admin
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+      _AIRFLOW_WWW_USER_USERNAME: ${_AIRFLOW_WWW_USER_USERNAME:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${_AIRFLOW_WWW_USER_PASSWORD:-admin}
+    user: "0:0"
+    volumes:
+      - ./dags:/sources/dags
+      - airflow-logs:/sources/logs
+
+  # ---------------------------------------------------------------------------
+  # Airflow Webserver
+  # ---------------------------------------------------------------------------
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: finstreamx-airflow-webserver
+    command: webserver
+    ports:
+      - "8081:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------------------
+  # Airflow Scheduler
+  # ---------------------------------------------------------------------------
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: finstreamx-airflow-scheduler
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------------------
+  # Batch Transformer (on-demand)
+  # ---------------------------------------------------------------------------
+  transformer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: finstreamx-transformer
+    command: >
+      sh -c "
+        python -c 'from src.transformers import BronzeToSilverTransformer; BronzeToSilverTransformer().transform()' &&
+        python -c 'from src.transformers import SilverToGoldTransformer; SilverToGoldTransformer().transform()'
+      "
+    environment:
+      <<: *common-env
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+    profiles:
+      - batch  # Only run with: docker-compose --profile batch up transformer
+
+# =============================================================================
+# Volumes
+# =============================================================================
+
+volumes:
+  redpanda-data:
+  postgres-data:
+  airflow-logs:
+
+# =============================================================================
+# Networks
+# =============================================================================
+
+networks:
+  default:
+    name: finstreamx-network
